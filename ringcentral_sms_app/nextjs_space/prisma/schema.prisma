@@ -1,0 +1,131 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/ringcentral_sms_app/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Group {
+  id        String    @id @default(cuid())
+  name      String
+  color     String?   @default("#3B82F6")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  contacts  Contact[]
+
+  @@map("groups")
+}
+
+model Contact {
+  id             String          @id @default(cuid())
+  name           String
+  phone          String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  groupId        String?
+  group          Group?          @relation(fields: [groupId], references: [id])
+  messages       Message[]
+  queuedMessages QueuedMessage[]
+
+  @@index([groupId])
+  @@map("contacts")
+}
+
+model Campaign {
+  id             String          @id @default(cuid())
+  name           String
+  description    String?
+  status         String          @default("draft")
+  totalMessages  Int             @default(0)
+  sentMessages   Int             @default(0)
+  failedMessages Int             @default(0)
+  content        String?
+  imageUrl       String?
+  type           String          @default("sms")
+  scheduledFor   DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  pausedAt       DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  messages       Message[]
+  queuedMessages QueuedMessage[]
+
+  @@map("campaigns")
+}
+
+model Message {
+  id               String    @id @default(cuid())
+  contactId        String
+  content          String
+  imageUrl         String?
+  status           String
+  ringcentralId    String?
+  type             String
+  errorMessage     String?
+  sentAt           DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  direction        String    @default("outbound")
+  toNumber         String?
+  campaignId       String?
+  campaignSequence Int?
+  campaign         Campaign? @relation(fields: [campaignId], references: [id])
+  contact          Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([contactId, createdAt])
+  @@index([status, createdAt])
+  @@map("messages")
+}
+
+model QueuedMessage {
+  id               String    @id @default(cuid())
+  contactId        String
+  content          String
+  imageUrl         String?
+  type             String
+  status           String
+  createdAt        DateTime  @default(now())
+  processedAt      DateTime?
+  errorMessage     String?
+  lastAttempt      DateTime?
+  maxRetries       Int       @default(3)
+  priority         Int       @default(0)
+  retryCount       Int       @default(0)
+  scheduledFor     DateTime  @default(now())
+  campaignId       String?
+  campaignSequence Int?
+  campaign         Campaign? @relation(fields: [campaignId], references: [id])
+  contact          Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledFor, priority])
+  @@index([status, lastAttempt])
+  @@index([campaignId])
+  @@index([contactId])
+  @@map("queued_messages")
+}
+
+model OperationLog {
+  id         String   @id @default(cuid())
+  level      String
+  category   String
+  operation  String
+  message    String
+  details    String?
+  contactId  String?
+  campaignId String?
+  messageId  String?
+  userId     String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([level, createdAt])
+  @@index([category, createdAt])
+  @@index([contactId])
+  @@index([campaignId])
+  @@map("operation_logs")
+}

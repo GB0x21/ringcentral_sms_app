@@ -1,0 +1,27 @@
+{
+  "name": "ringcentral-worker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "worker": "node worker.js",
+    "check": "node check_queue.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.931.0",
+    "@aws-sdk/s3-request-presigner": "^3.931.0",
+    "@prisma/client": "^6.19.0",
+    "@ringcentral/sdk": "^4.7.0",
+    "asynckit": "^0.4.0",
+    "confbox": "^0.2.2",
+    "dotenv": "^16.6.1",
+    "form-data": "^4.0.0",
+    "pg": "^8.16.3",
+    "punycode": "^2.3.1",
+    "sharp": "^0.34.5",
+    "tr46": "^1.0.1",
+    "whatwg-url": "^11.0.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0"
+  }
+}

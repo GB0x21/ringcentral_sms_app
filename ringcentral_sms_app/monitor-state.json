@@ -1,0 +1,16 @@
+{
+  "startTime": "2025-12-03T12:10:44.893Z",
+  "totalChecks": 163,
+  "totalRestarts": 2,
+  "lastRestartTime": 1764786372473,
+  "lastHealthyTime": "2025-12-09T13:04:59.055Z",
+  "consecutiveFailures": 0,
+  "dailyStats": {
+    "date": "2025-12-09",
+    "checks": 1,
+    "restarts": 0,
+    "failures": 0
+  },
+  "restartsInLastHour": 1,
+  "lastSuccessfulCheck": 1765285515095
+}

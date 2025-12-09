@@ -1,0 +1,29 @@
+[Unit]
+Description=RingCentral SMS/MMS Queue Worker 24/7
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ringcentral_sms_app
+Environment="NODE_ENV=production"
+Environment="PATH=/usr/bin:/usr/local/bin:/home/ubuntu/.npm-global/bin"
+EnvironmentFile=/home/ubuntu/ringcentral_sms_app/nextjs_space/.env
+ExecStart=/usr/bin/node /home/ubuntu/ringcentral_sms_app/worker.js
+Restart=always
+RestartSec=5
+StartLimitInterval=60
+StartLimitBurst=10
+StandardOutput=append:/home/ubuntu/ringcentral_sms_app/worker.log
+StandardError=append:/home/ubuntu/ringcentral_sms_app/worker.error.log
+
+# Seguridad
+NoNewPrivileges=true
+PrivateTmp=true
+
+# Límites de recursos
+LimitNOFILE=65536
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

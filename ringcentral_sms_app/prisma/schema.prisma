@@ -1,0 +1,110 @@
+
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "debian-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/ringcentral_sms_app/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Group {
+  id        String    @id @default(cuid())
+  name      String
+  color     String?   @default("#3B82F6")
+  contacts  Contact[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("groups")
+}
+
+model Contact {
+  id             String          @id @default(cuid())
+  name           String
+  phone          String
+  groupId        String?
+  group          Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  messages       Message[]
+  queuedMessages QueuedMessage[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([groupId])
+  @@map("contacts")
+}
+
+model Campaign {
+  id               String          @id @default(cuid())
+  name             String
+  description      String?
+  status           String          @default("draft") // 'draft', 'scheduled', 'sending', 'paused', 'completed', 'failed'
+  totalMessages    Int             @default(0)
+  sentMessages     Int             @default(0)
+  failedMessages   Int             @default(0)
+  content          String?         // Contenido del mensaje (si es el mismo para todos)
+  imageUrl         String?         // URL de imagen (si es el mismo para todos)
+  type             String          @default("sms") // 'sms' or 'mms'
+  scheduledFor     DateTime?       // Cuándo comenzar a enviar
+  startedAt        DateTime?       // Cuándo comenzó el envío
+  completedAt      DateTime?       // Cuándo terminó el envío
+  pausedAt         DateTime?       // Cuándo se pausó
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  messages         Message[]
+  queuedMessages   QueuedMessage[]
+
+  @@map("campaigns")
+}
+
+model Message {
+  id                String    @id @default(cuid())
+  contactId         String
+  contact           Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  campaignId        String?
+  campaign          Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignSequence  Int?      // Número de secuencia dentro de la campaña
+  content           String
+  imageUrl          String?
+  status            String    // 'queued', 'sent', 'delivered', 'failed', 'received'
+  ringcentralId     String?
+  type              String    // 'sms' or 'mms'
+  direction         String    @default("outbound") // 'inbound' or 'outbound'
+  toNumber          String?   // Para mensajes entrantes: el número de RingCentral que recibió el mensaje
+  errorMessage      String?
+  sentAt            DateTime  @default(now())
+  createdAt         DateTime  @default(now())
+
+  @@index([campaignId])
+  @@map("messages")
+}
+
+model QueuedMessage {
+  id               String    @id @default(cuid())
+  contactId        String
+  contact          Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  campaignId       String?
+  campaign         Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignSequence Int?      // Número de secuencia dentro de la campaña
+  content          String
+  imageUrl         String?
+  type             String    // 'sms' or 'mms'
+  status           String    // 'pending', 'processing', 'completed', 'failed'
+  retryCount       Int       @default(0)
+  maxRetries       Int       @default(3)
+  errorMessage     String?
+  priority         Int       @default(0) // Mayor número = mayor prioridad
+  scheduledFor     DateTime  @default(now()) // Cuándo procesar este mensaje
+  createdAt        DateTime  @default(now())
+  processedAt      DateTime?
+  lastAttempt      DateTime?
+
+  @@index([status, scheduledFor, priority])
+  @@index([campaignId])
+  @@map("queued_messages")
+}
